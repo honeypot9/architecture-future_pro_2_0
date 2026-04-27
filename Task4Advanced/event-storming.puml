@@ -1,0 +1,208 @@
+@startuml
+left to right direction
+
+skinparam component {
+  BackgroundColor<<Medical>> #C8E6C9
+  BackgroundColor<<Financial>> #FFCCBC
+  BackgroundColor<<AI>> #B3E5FC
+  BackgroundColor<<Supply>> #E1BEE7
+  BackgroundColor<<Data>> #FFF9C4
+  BackgroundColor<<Customer>> #D7CCC8
+  BackgroundColor<<Policy>> #F5F5F5
+  BackgroundColor<<Portal>> #E3F2FD
+  BackgroundColor<<Legacy>> #FFEBEE
+}
+
+rectangle "**Patient Care**\n//Medical Domain//" as PC {
+  component "**PatientRegistered**" as E1 <<Medical>>
+  component "**ClinicalCaseOpened**" as E2 <<Medical>>
+  component "**ClinicalObservationCaptured**" as E3 <<Medical>>
+  component "**CaseClosed**" as E4 <<Medical>>
+  component "PatientConsentUpdated" as E1a <<Medical>>
+  component "PatientDocumentAttached" as E1b <<Medical>>
+
+  E1 -down-> E1a
+  E1 -down-> E1b
+  E1 -right-> E2
+  E2 -right-> E3
+  E3 -right-> E4
+}
+
+rectangle "**Diagnostics AI**\n//AI Services//" as AI {
+  component "**AIStudySubmitted**" as E5 <<AI>>
+  component "**AIReportPublished**" as E6 <<AI>>
+
+  E5 -right-> E6
+}
+
+rectangle "**Fintech Lending**\n//Financial Domain//" as FL {
+  component "**CreditApplicationCreated**" as E7 <<Financial>>
+  component "**CreditContractCreated**" as E8 <<Financial>>
+  component "**PaymentScheduleGenerated**" as E9 <<Financial>>
+  component "KYCDocumentsSubmitted" as E7a <<Financial>>
+  component "ScoringCompleted" as E7b <<Financial>>
+  component "ApplicationApproved" as E7c <<Financial>>
+
+  E7 -down-> E7a
+  E7 -down-> E7b
+  E7 -down-> E7c
+  E7 -right-> E8
+  E8 -right-> E9
+}
+
+rectangle "**Payments & Billing**\n//Financial Domain//" as PAY {
+  component "**PaymentAuthorized**" as E10 <<Financial>>
+  component "**PaymentSettled**" as E11 <<Financial>>
+  component "InstalmentPaid" as E12 <<Financial>>
+  component "TransactionCompleted" as E11a <<Financial>>
+
+  E10 -right-> E11
+  E11 -right-> E12
+  E11 -down-> E11a
+}
+
+rectangle "**Pharma Supply**\n//Partner Domain//" as PS {
+  component "**DrugBatchDispatched**" as E13 <<Supply>>
+  component "**DrugBatchReceived**" as E14 <<Supply>>
+  component "TemperatureBreached" as E13a <<Supply>>
+  component "ShipmentReceived" as E14a <<Supply>>
+
+  E13 -down-> E13a
+  E13 -right-> E14
+  E14 -down-> E14a
+}
+
+rectangle "**Data Mesh Platform**\n//Data Domain//" as DM {
+  component "**DataProductPublished**" as E15 <<Data>>
+  component "**DataQualityAlertRaised**" as E16 <<Data>>
+  component "SchemaVersionAdded" as E15a <<Data>>
+  component "QualityRulesDefined" as E15b <<Data>>
+
+  E15a -up-> E15
+  E15b -up-> E15
+  E15 -right-> E16
+}
+
+rectangle "**Customer 360**\n//Customer Domain//" as C360 {
+  component "**CustomerSegmentUpdated**" as E17 <<Customer>>
+  component "**EngagementCampaignTriggered**" as E18 <<Customer>>
+  component "SegmentRecalculated" as E17a <<Customer>>
+
+  E17a -up-> E17
+  E17 -right-> E18
+}
+
+cloud "**Policy:**\nOffer financing" as P1 <<Policy>>
+cloud "**Command:**\nApproveCredit" as C1 <<Policy>>
+cloud "**Policy:**\nRequestAIStudy" as P2 <<Policy>>
+cloud "**Command:**\nRequestAIStudy" as C2 <<Policy>>
+cloud "**Policy:**\nAttach AI findings" as P3 <<Policy>>
+cloud "**Policy:**\nUpdate medication availability" as P4 <<Policy>>
+cloud "**Command:**\nPublishCaseKPI" as C3 <<Policy>>
+cloud "**Policy:**\nRelease discharge docs" as P5 <<Policy>>
+cloud "**Policy:**\nPause campaign if data degraded" as P6 <<Policy>>
+
+' ========== ВНЕШНИЕ СИСТЕМЫ ==========
+
+frame "**Self-Service Portal**" as PORTAL <<Portal>> {
+  component "BI Portal" as Portal1
+  component "Report Builder" as Portal2
+  component "Data Catalog" as Portal3
+}
+
+frame "**Legacy Systems**" as LEGACY <<Legacy>> {
+  component "DWH SQL Server" as Legacy1
+  component "Camel ESB" as Legacy2
+  component "PowerBuilder" as Legacy3
+}
+
+frame "**External Partners**" as PARTNERS {
+  component "Pharma Companies" as Partner1
+  component "Equipment Mfrs" as Partner2
+  component "Payment Networks" as Partner3
+}
+
+E1 --> P1 : triggers
+P1 --> E7 : creates
+E7 --> C1 : requires decision
+C1 --> E8 : creates
+E7c --> E8 : enables
+
+E8 --> E9 : generates
+E9 --> E10 : authorizes
+E10 --> E11 : settles
+E11 --> E12 : records
+E12 --> P5 : checks conditions
+P5 --> E4 : allows closure
+
+E2 --> C2 : requests
+C2 --> E5 : creates
+E5 --> E6 : publishes
+E6 --> P3 : processes
+P3 --> E3 : attaches
+
+E13 --> E14 : delivers
+E14 --> P4 : verifies integrity
+P4 --> E3 : updates status
+
+E4 --> C3 : triggers
+C3 --> E15 : publishes KPIs
+E11 --> E15 : refreshes financial data
+E6 --> E15 : adds diagnostic features
+E14 --> E15 : updates supply metrics
+E1 --> E15 : syncs patient data
+E8 --> E15 : syncs contract data
+
+E15 --> E17 : updates segments
+E17 --> E18 : triggers campaigns
+E16 --> P6 : detects issue
+P6 --> E18 : pauses campaigns
+
+Portal1 --> E15 : subscribes to
+Portal2 --> E15 : queries
+Portal3 --> E15 : catalogs
+Portal1 --> E16 : receives alerts
+
+E1 --> Legacy1 : sync via ACL
+E8 --> Legacy1 : sync via ACL
+E1 --> Legacy2 : route via
+E8 --> Legacy2 : route via
+Legacy3 --> Portal1 : migrates from
+
+Partner1 --> E13 : initiates shipment
+E14 --> Partner1 : confirms receipt
+Partner2 --> E3 : provides IoT data
+Partner3 --> E10 : processes payments
+
+legend top right
+  | **Тип элемента** | **Обозначение** |
+  | Основное событие | Жирный текст |
+  | Дополнительное событие | Обычный текст |
+  | Политика (Policy) | Облако |
+  | Команда (Command) | Облако с Command |
+  | Домен | Прямоугольник с названием |
+  | Внешняя система | Рамка |
+  |---|
+  | **Цвета доменов** | |
+  | <#C8E6C9> Медицинский | |
+  | <#FFCCBC> Финансовый | |
+  | <#B3E5FC> ИИ-сервисы | |
+  | <#E1BEE7> Поставки | |
+  | <#FFF9C4> Данные | |
+  | <#D7CCC8> Клиенты | |
+  | <#F5F5F5> Политики | |
+  | <#E3F2FD> Портал | |
+  | <#FFEBEE> Легаси | |
+endlegend
+
+note bottom
+**Семантика диаграммы:**
+- **События** (гексагоны) отражают факты, которые уже произошли
+- **Политики** (облака) содержат бизнес-правила для реакции на события
+- **Команды** (облака с Command) инициируют новые действия
+- **Домены-источники** публикуют события в Kafka Event Backbone
+- **Подписчики** реагируют согласно своим политикам
+- **Антикоррупционный слой (ACL)** синхронизирует события с легаси-системами
+end note
+
+@enduml

@@ -1,0 +1,80 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_TOP_DOWN()
+
+Container_Boundary(self_service_portal, "Self-Service Data Portal") {
+    Component(access_gateway, "Access Gateway", "Keycloak Adapter", "SSO, mTLS, fine-grained authorization")
+
+    Component(api_gateway, "API Gateway", "NGINX + GraphQL", "Единая точка входа для API")
+
+    Container_Boundary(query_layer, "Query Processing Layer") {
+        Component(query_parser, "Query Parser", "ANTLR, SQL", "Разбор и валидация запросов")
+        Component(query_optimizer, "Query Optimizer", "Cost-based optimizer", "Оптимизация планов запросов")
+        Component(query_executor, "Query Executor", "Trino/Presto", "Распределённое выполнение запросов")
+        Component(result_cache, "Result Cache", "Redis", "Кэширование результатов запросов")
+    }
+
+    Container_Boundary(catalog_services, "Catalog Services") {
+        Component(data_catalog, "Data Catalog", "GraphQL Federation", "Метаданные, схемы, lineage")
+        Component(quality_monitor, "Data Quality Monitor", "Great Expectations", "Мониторинг качества данных")
+        Component(sla_tracker, "SLA Tracker", "Prometheus", "Отслеживание SLA дата-продуктов")
+    }
+
+    Container_Boundary(reporting_services, "Reporting Services") {
+        Component(report_designer, "Report Designer", "React, D3.js", "Визуальный конструктор отчётов")
+        Component(chart_library, "Chart Library", "Vega/Vega-Lite", "Библиотека визуализаций")
+        Component(template_engine, "Template Engine", "Jinja2/Handlebars", "Шаблоны отчётов и дашбордов")
+        Component(scheduler, "Report Scheduler", "Airflow/Celery", "Планирование и рассылка отчётов")
+    }
+
+    Container_Boundary(security_layer, "Security Layer") {
+        Component(audit_logger, "Audit Logger", "Kafka + ClickHouse", "Логирование всех действий")
+        Component(data_masking, "Data Masking", "Privacy-preserving SQL", "Динамическое маскирование данных")
+        Component(policy_enforcer, "Policy Enforcer", "Open Policy Agent", "Применение политик доступа")
+    }
+
+    Container_Boundary(integration_layer, "Integration Layer") {
+        Component(notebook_proxy, "Notebook Proxy", "JupyterHub", "Управляемые Jupyter ноутбуки")
+        Component(api_exporter, "API Exporter", "FastAPI/GraphQL", "Экспорт данных через API")
+        Component(webhook_manager, "Webhook Manager", "Node.js", "Уведомления о событиях данных")
+    }
+}
+
+Container_Ext(data_mesh_platform, "Data Mesh Platform", "Delta Lake + dbt", "Дата-продукты доменов")
+Container_Ext(iam_system, "Corporate IAM", "Active Directory/IDO", "Корпоративная аутентификация")
+Container_Ext(monitoring_system, "Monitoring System", "Grafana, Alertmanager", "Мониторинг и алертинг")
+
+Rel(access_gateway, iam_system, "OIDC/SAML", "Аутентификация пользователей")
+Rel(access_gateway, policy_enforcer, "Проверка политик", "OPA/RBAC")
+
+Rel(api_gateway, query_parser, "Маршрутизация запросов", "GraphQL/REST")
+Rel(query_parser, query_optimizer, "Оптимизация запроса")
+Rel(query_optimizer, query_executor, "Выполнение плана запроса")
+Rel(query_executor, result_cache, "Кэширование результатов")
+
+Rel(query_executor, data_mesh_platform, "Выполнение запросов к данным", "Trino/Spark")
+Rel(data_catalog, data_mesh_platform, "Получение метаданных", "GraphQL/API")
+
+Rel(report_designer, chart_library, "Использование визуализаций")
+Rel(report_designer, template_engine, "Применение шаблонов")
+Rel(template_engine, scheduler, "Планирование отчётов")
+
+Rel(audit_logger, monitoring_system, "Отправка метрик и логов")
+Rel(quality_monitor, monitoring_system, "Алерты о качестве данных")
+
+Rel(notebook_proxy, query_executor, "Выполнение запросов из ноутбуков")
+Rel(api_exporter, query_executor, "Экспорт данных через API")
+
+Rel(data_masking, query_executor, "Применение маскирования на лету")
+Rel(sla_tracker, quality_monitor, "Отслеживание SLA")
+
+Person(data_analyst, "Data Analyst", "Аналитик бизнес-подразделения")
+Person(data_engineer, "Data Engineer", "Инженер данных домена")
+Person(data_steward, "Data Steward", "Владелец данных")
+
+Rel(data_analyst, report_designer, "Создаёт отчёты и дашборды")
+Rel(data_engineer, notebook_proxy, "Использует для анализа")
+Rel(data_steward, data_catalog, "Управляет метаданными")
+
+@enduml

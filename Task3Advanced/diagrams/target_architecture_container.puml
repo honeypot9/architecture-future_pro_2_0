@@ -1,0 +1,106 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_LEFT_RIGHT()
+
+Person(clinician, "Сотрудник клиники", "Врачи и медперсонал")
+Person(analyst, "Бизнес-аналитик", "Финансовые и операционные аналитики")
+Person(data_steward, "Data Steward", "Владельцы данных в доменах")
+Person(partner, "Партнёр", "Фармацевтические компании, производители")
+
+System_Boundary(future_ecosystem, "Экосистема 'Будущее 2.0'") {
+
+    Container(digital_gateway, "Digital Gateway", "Next.js + BFF", "Единая точка входа для пользователей")
+
+    Container_Boundary(medical_domain, "Медицинский домен") {
+        Container(patient_service, "Patient Service", "Go, gRPC", "Управление пациентами и клиниками")
+        Container(inventory_service, "Inventory Service", "Java, Spring", "Управление медицинским инвентарём")
+        Container(clinical_api, "Clinical API Gateway", "Kong/Envoy", "API для медицинских операций")
+    }
+
+    Container_Boundary(financial_domain, "Финансовый домен") {
+        Container(account_service, "Account Service", "Java, Spring Boot", "Управление счетами и платежами")
+        Container(credit_service, "Credit Service", "Golang, gRPC", "Кредитные продукты и скоринг")
+        Container(fintech_api, "Fintech API Gateway", "Kong/Envoy", "API для финансовых операций")
+    }
+
+    Container_Boundary(ai_domain, "ИИ-платформа") {
+        Container(ml_workbench, "ML Workbench", "Python, Jupyter", "Разработка и тренировка моделей")
+        Container(inference_service, "Inference Service", "Python, FastAPI", "Обслуживание ML-моделей")
+        Container(feature_store, "Feature Store", "Python, Redis", "Хранение и обогащение фич")
+    }
+
+    Container_Boundary(data_platform, "Платформа данных") {
+        Container(event_bus, "Event Bus", "Apache Kafka", "Центральная шина событий")
+        Container(schema_registry, "Schema Registry", "Confluent", "Управление схемами событий")
+        Container(stream_processor, "Stream Processor", "Apache Flink", "Потоковая обработка")
+        Container(data_lake, "Data Lake", "Delta Lake/Apache Iceberg", "Хранилище данных")
+        Container(data_mesh_portal, "Data Mesh Portal", "React + GraphQL", "Self-service доступ к данным")
+    }
+
+    Container_Boundary(self_service_bi, "Self-Service Analytics") {
+        Container(bi_portal, "BI Portal", "React, D3.js", "Визуализация и дашборды")
+        Container(report_builder, "Report Builder", "TypeScript, Vega", "Конструктор отчётов")
+        Container(query_orchestrator, "Query Orchestrator", "Go, Trino", "Оркестрация запросов")
+        Container(data_catalog, "Data Catalog", "React, GraphQL", "Каталог данных и метаданные")
+    }
+
+    Container_Boundary(infrastructure, "Инфраструктура") {
+        Container(iam_service, "IAM Service", "Keycloak, OPA", "Аутентификация и авторизация")
+        Container(monitoring, "Observability Stack", "Prometheus, Loki, Tempo", "Мониторинг и логирование")
+        Container(ci_cd, "CI/CD Pipeline", "GitLab, ArgoCD", "Развёртывание и delivery")
+    }
+
+    Container(legacy_bridge, "Legacy Bridge", "Apache Camel + SQL Server", "Антикоррупционный слой")
+}
+
+System_Ext(external_partners, "Внешние партнёры", "Фармацевтика, оборудование")
+System_Ext(payment_networks, "Платёжные сети", "Visa/Mastercard, SWIFT")
+System_Ext(regulatory_systems, "Регуляторные системы", "Минздрав, ЦБ")
+
+Rel(clinician, digital_gateway, "Работает с пациентами", "HTTPS/WebSocket")
+Rel(analyst, bi_portal, "Строит отчёты", "HTTPS")
+Rel(data_steward, data_catalog, "Управляет метаданными", "HTTPS")
+Rel(partner, event_bus, "Интегрирует данные", "Kafka/API")
+
+Rel(digital_gateway, clinical_api, "Маршрутизация запросов", "gRPC")
+Rel(digital_gateway, fintech_api, "Маршрутизация запросов", "gRPC")
+
+Rel(clinical_api, patient_service, "Вызов операций", "gRPC")
+Rel(clinical_api, inventory_service, "Управление инвентарём", "REST")
+
+Rel(fintech_api, account_service, "Операции со счетами", "REST/gRPC")
+Rel(fintech_api, credit_service, "Кредитные операции", "gRPC")
+
+Rel(patient_service, event_bus, "Публикует события пациентов", "Kafka")
+Rel(account_service, event_bus, "Публикует финансовые события", "Kafka")
+Rel(inventory_service, event_bus, "Публикует события инвентаря", "Kafka")
+
+Rel(event_bus, stream_processor, "Поток событий для обработки", "Kafka")
+Rel(stream_processor, data_lake, "Запись обработанных данных", "Delta/Parquet")
+Rel(data_lake, data_mesh_portal, "Доступ к данным", "Trino/GraphQL")
+
+Rel(bi_portal, query_orchestrator, "Выполнение запросов", "GraphQL")
+Rel(query_orchestrator, data_mesh_portal, "Получение данных", "Trino/GraphQL")
+Rel(report_builder, query_orchestrator, "Создание отчётов", "GraphQL")
+Rel(data_catalog, data_mesh_portal, "Метаданные и схемы", "GraphQL")
+
+Rel(inference_service, event_bus, "Слушает события для ML", "Kafka")
+Rel(feature_store, data_lake, "Читает данные для фич", "Spark")
+Rel(ml_workbench, data_lake, "Тренировка на исторических данных", "Spark")
+
+Rel(iam_service, clinical_api, "Проверка доступа", "OAuth2")
+Rel(iam_service, fintech_api, "Проверка доступа", "OAuth2")
+Rel(iam_service, bi_portal, "Аутентификация пользователей", "OIDC")
+
+Rel(monitoring, event_bus, "Метрики и логи", "Prometheus")
+Rel(monitoring, stream_processor, "Мониторинг потоков", "Prometheus")
+
+Rel(fintech_api, payment_networks, "Проведение платежей", "ISO 8583/SWIFT")
+Rel(clinical_api, regulatory_systems, "Отчётность регуляторам", "HL7/FHIR")
+Rel(external_partners, legacy_bridge, "Интеграция через мост", "Camel/SFTP")
+
+Rel(legacy_bridge, event_bus, "Публикация событий из легаси", "Kafka")
+Rel(query_orchestrator, legacy_bridge, "Запросы к легаси-данным", "read-only SQL")
+
+@enduml
