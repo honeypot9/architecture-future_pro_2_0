@@ -1,0 +1,109 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title Bounded Contexts системы "Будущее 2.0"
+
+Enterprise_Boundary(medical_core, "Медицинский домен") {
+    System_Boundary(patient_care, "Patient Care") {
+        Container(patient_aggregate, "Patient", "Агрегат", "Управление пациентами, согласия")
+        Container(therapy_case, "Therapy Case", "Агрегат", "Клинические случаи, лечение")
+        Container(scheduling, "Scheduling", "Сервис", "Расписание и назначения")
+    }
+
+    System_Boundary(clinical_ops, "Clinical Operations") {
+        Container(clinic, "Clinic", "Агрегат", "Клиники, кабинеты, персонал")
+        Container(inventory, "Inventory", "Агрегат", "Оборудование и расходники")
+        Container(workflow, "Workflow Engine", "Сервис", "Клинические протоколы")
+    }
+}
+
+Enterprise_Boundary(financial_core, "Финансовый домен") {
+    System_Boundary(fintech, "Fintech Lending") {
+        Container(loan_app, "Loan Application", "Агрегат", "Заявки на финансирование")
+        Container(credit_contract, "Credit Contract", "Агрегат", "Кредитные договоры")
+        Container(risk, "Risk Scoring", "Сервис", "Скоринг и анализ")
+    }
+
+    System_Boundary(payments, "Payments & Billing") {
+        Container(payment, "Payment", "Агрегат", "Обработка платежей")
+        Container(billing, "Billing Engine", "Сервис", "Выставление счетов")
+        Container(reconciliation, "Reconciliation", "Сервис", "Сверка транзакций")
+    }
+}
+
+Enterprise_Boundary(supporting, "Поддерживающие домены") {
+    System_Boundary(diagnostics, "Diagnostics AI") {
+        Container(ai_analysis, "AI Analysis", "Агрегат", "ИИ для диагностики")
+        Container(ml_models, "ML Models", "Агрегат", "Управление ML-моделями")
+        Container(inference, "Inference Service", "Сервис", "Обслуживание моделей")
+    }
+
+    System_Boundary(pharma, "Pharma Supply") {
+        Container(supply_chain, "Supply Chain", "Агрегат", "Управление поставками")
+        Container(drug_inventory, "Drug Inventory", "Агрегат", "Учёт лекарств")
+        Container(cold_chain, "Cold Chain", "Сервис", "Холодовая цепь")
+    }
+}
+
+Enterprise_Boundary(generic, "Генеральные домены") {
+    System_Boundary(data_mesh, "Data Mesh Platform") {
+        Container(data_products, "Data Products", "Агрегат", "Дата-продукты")
+        Container(data_catalog, "Data Catalog", "Сервис", "Каталог данных")
+        Container(data_quality, "Data Quality", "Сервис", "Качество данных")
+    }
+
+    System_Boundary(customer_360, "Customer 360") {
+        Container(customer_profile, "Customer Profile", "Агрегат", "Единый профиль")
+        Container(segmentation, "Segmentation", "Сервис", "Сегментация")
+        Container(engagement, "Engagement", "Сервис", "Взаимодействие")
+    }
+
+    System_Boundary(compliance, "Compliance & Trust") {
+        Container(regulatory, "Regulatory Compliance", "Агрегат", "Регуляторные требования")
+        Container(data_gov, "Data Governance", "Сервис", "Управление данными")
+        Container(audit_trail, "Audit Trail", "Сервис", "Аудит и трейлы")
+    }
+}
+
+System_Boundary(event_backbone, "Event Backbone") {
+    Container(kafka, "Apache Kafka", "Брокер", "Событийная шина")
+    Container(schema_registry, "Schema Registry", "Сервис", "Управление схемами")
+    Container(dlq, "DLQ Handler", "Сервис", "Обработка ошибочных сообщений")
+}
+
+System_Boundary(legacy, "Legacy Integration") {
+    Container(acl, "Anti-Corruption Layer", "Адаптер", "Слой совместимости")
+    Container(dwh_bridge, "DWH Bridge", "Адаптер", "Мост к SQL Server")
+    Container(camel, "Camel Adapter", "Адаптер", "Интеграция с Camel ESB")
+}
+
+Rel(patient_aggregate, loan_app, "request_funding", "async/events")
+Rel(credit_contract, payment, "payment_schedule", "async/events")
+
+Rel(therapy_case, ai_analysis, "request_analysis", "async/events")
+Rel(inference, therapy_case, "analysis_result", "async/events")
+
+Rel(therapy_case, drug_inventory, "prescribe_drugs", "async/events")
+Rel(supply_chain, clinic, "delivery_status", "async/events")
+
+Rel(patient_aggregate, data_products, "publish_events", "async/events")
+Rel(loan_app, data_products, "publish_events", "async/events")
+Rel(ai_analysis, data_products, "publish_metrics", "async/events")
+Rel(supply_chain, data_products, "publish_supplies", "async/events")
+
+Rel(data_products, customer_profile, "enrich_profile", "async/events")
+
+Rel(customer_profile, therapy_case, "engagement_campaigns", "async/events")
+Rel(segmentation, loan_app, "cross_sell", "async/events")
+
+Rel(data_catalog, regulatory, "access_policies", "sync/API")
+Rel(data_gov, data_quality, "governance_decisions", "async/events")
+
+Rel(patient_aggregate, kafka, "publish", "async/events")
+Rel(loan_app, kafka, "publish", "async/events")
+Rel(ai_analysis, kafka, "publish", "async/events")
+Rel(kafka, data_products, "consume", "async/events")
+Rel(kafka, acl, "consume", "async/events")
+Rel(acl, kafka, "publish", "async/events")
+
+@enduml
